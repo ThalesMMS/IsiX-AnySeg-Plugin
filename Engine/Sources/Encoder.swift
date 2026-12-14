@@ -133,6 +133,6 @@ struct PointNetwork {
         let top = repeated(repeated(levels[3], count: 2, axis: 1), count: 2, axis: 2)
         return [project(levels[0], "sam_mask_decoder.conv_s0"),
                 project(levels[1], "sam_mask_decoder.conv_s1"),
-                levels[2] + top + self["no_mem_embed"]]
+                levels[2] + top]
     }
 }

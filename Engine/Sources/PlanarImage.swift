@@ -67,13 +67,13 @@ public struct PlanarImage: Sendable {
         return plane
     }
 
-    func restore(_ logits: [Float]) throws -> [UInt8] {
+    func restore(_ logits: [Float], requirePoint: Bool = true) throws -> [UInt8] {
         guard logits.count == 128*128, logits.allSatisfy(\.isFinite) else { throw SegmentationError.noObject }
         var output = [UInt8](repeating: 0, count: width*height)
         Self.samples(Self.fillHoles(logits), 128, 128, width, height) { i, v in output[i] = v > 0 ? 255 : 0 }
         let column = min(width - 1, Int(x.rounded()))
         let row = min(height - 1, Int(y.rounded()))
-        guard output[row * width + column] != 0, output.contains(0) else { throw SegmentationError.noObject }
+        guard (requirePoint ? output[row * width + column] != 0 : output.contains(255)), output.contains(0) else { throw SegmentationError.noObject }
         return output
     }
 }

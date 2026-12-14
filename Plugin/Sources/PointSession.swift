@@ -8,153 +8,225 @@
 //  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
 //  A PARTICULAR PURPOSE. See the GNU Lesser General Public License for details.
 
-
 #if arch(arm64)
 import AppKit
 import IsiXPluginKit
 import AnySegEngine
 
-/// A single gesture belongs to one viewer. Releasing the observations hands
-/// the viewer's previous mouse tool back without changing its selection.
+/// A gesture and its preview belong to one viewer, series and phase. No ROI
+/// is added until the user applies the preview.
 @MainActor final class PointSession: NSObject {
-    let viewer: IsiXViewer
+    private let viewer: IsiXViewer
     private let bundle: Bundle
-    private let engine: AnySegEngine
+    private let engine = AnySegEngine()
     private let checkpoint: Checkpoint
-    private let status = NSTextField(labelWithString: "")
-    private var panel: NSPanel?
-    private var events: IsiXObservation?
-    private var input: IsiXObservation?
+    private let overlay = BrushOverlay()
+    private var panel: ReviewPanel?
+    private var observations = [IsiXObservation]()
     private var work: Task<Void, Never>?
     private var press: IsiXViewerInput?
+    private var source: SeriesSource?
+    private var prompt = BrushPrompt()
+    private var preview: AnySegEngine.Preview?
+    private var choice = 0
+    private var reviewingVolume = false
     private(set) var active = false
+    var onStop: (() -> Void)?
 
-    init(viewer: IsiXViewer, bundle: Bundle, engine: AnySegEngine, checkpoint: Checkpoint) {
+    init(viewer: IsiXViewer, bundle: Bundle, checkpoint: Checkpoint) {
         self.viewer = viewer
         self.bundle = bundle
-        self.engine = engine
         self.checkpoint = checkpoint
     }
 
-    private func text(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
+    func text(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
 
     func arm(_ context: IsiXPluginContext, window: NSWindow?) throws {
-        events = try context.observe([.viewerOpened, .viewerWillClose, .sliceChanged]) { [weak self] event in
+        observations.append(try context.observe([.viewerOpened, .viewerWillClose, .sliceChanged]) { [weak self] event in
             guard let self else { return }
             switch event {
             case .viewerOpened(let id), .viewerWillClose(let id):
                 if id == viewer.id { stop() }
-            case .sliceChanged(let id, _):
-                if id == viewer.id && (work != nil || press != nil) { stop() }
+            case .sliceChanged(let id, let position):
+                guard id == viewer.id, let origin = overlay.origin else { return }
+                if position.phase != origin.phase || (!reviewingVolume && position != origin) { stop() }
             default: break
             }
-        }
-        input = try context.interceptInput { [weak self] in self?.handle($0) ?? false }
+        })
+        observations.append(try context.interceptInput { [weak self] in self?.handle($0) ?? false })
+        observations.append(try viewer.addOverlay { [weak self] in self?.overlay.draw($0) })
         active = true
-        showStatus(window)
-    }
-
-    private func showStatus(_ window: NSWindow?) {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.titled, .nonactivatingPanel, .utilityWindow],
-                            backing: .buffered, defer: false)
-        panel.title = text("title")
-        panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = true
-        status.stringValue = text("click")
-        let cancel = NSButton(title: text("cancel"), target: self, action: #selector(stop))
-        let stack = NSStackView(views: [status, cancel])
-        stack.spacing = 16
-        stack.edgeInsets = NSEdgeInsets(top: 10, left: 14, bottom: 10, right: 14)
-        panel.contentView = stack
-        panel.setContentSize(NSSize(width: max(stack.fittingSize.width, 430), height: stack.fittingSize.height))
-        if let window {
-            window.addChildWindow(panel, ordered: .above)
-            panel.setFrameTopLeftPoint(NSPoint(x: window.frame.midX - panel.frame.width/2, y: window.frame.maxY - 88))
-        } else { panel.center() }
-        panel.orderFront(nil)
-        self.panel = panel
+        panel = ReviewPanel(session: self, window: window)
+        reset()
     }
 
     @objc func stop() {
+        guard active else { return }
         active = false
         work?.cancel()
         work = nil
-        press = nil
-        events?.invalidate()
-        input?.invalidate()
-        events = nil
-        input = nil
-        if let panel {
-            panel.parent?.removeChildWindow(panel)
-            panel.close()
-        }
+        observations.forEach { $0.invalidate() }
+        observations.removeAll()
+        if viewer.isOpen { viewer.setNeedsDisplay() }
+        panel?.close()
         panel = nil
+        onStop?()
+    }
+
+    @objc func reset() {
+        guard active, work == nil else { return }
+        press = nil
+        source = nil
+        overlay.origin = nil
+        overlay.masks = [:]
+        overlay.line = []
+        prompt = BrushPrompt()
+        preview = nil
+        choice = 0
+        reviewingVolume = false
+        panel?.update(text("click"))
+        viewer.setNeedsDisplay()
     }
 
     private func handle(_ event: IsiXViewerInput) -> Bool {
         guard active, event.viewerID == viewer.id else { return false }
+        let point = BrushPoint(event.location.x, event.location.y)
         switch event.kind {
         case .keyDown:
             guard event.keyCode == 53 else { return false }
             stop()
         case .mouseDown:
-            guard event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
-            else { return false }
+            guard event.modifierFlags.intersection([.command, .control, .shift]).isEmpty else { return false }
+            guard work == nil, !reviewingVolume else { return true }
+            let excluding = event.modifierFlags.contains(.option)
+            guard !excluding || !prompt.include.isEmpty else {
+                panel?.update(text("positive"))
+                return true
+            }
+            if let origin = overlay.origin, event.position != origin { stop(); return true }
             press = event
-        case .mouseDragged:
-            return press != nil
-        case .mouseUp:
-            guard let down = press else { return false }
-            press = nil
-            if work == nil, down.position == event.position, down.windowNumber == event.windowNumber {
-                status.stringValue = text("prepare")
-                work = Task { [weak self] in await self?.segment(down) }
+            overlay.origin = event.position
+            overlay.excluding = excluding
+            overlay.line = [point]
+            viewer.setNeedsDisplay()
+        case .mouseDragged, .mouseUp:
+            guard let down = press else { return work != nil || reviewingVolume }
+            guard event.position == down.position, event.windowNumber == down.windowNumber else {
+                stop()
+                return true
+            }
+            if overlay.line.last != point { overlay.line.append(point) }
+            viewer.setNeedsDisplay()
+            if event.kind == .mouseUp {
+                press = nil
+                var proposed = prompt
+                proposed.append(overlay.line, excluding: overlay.excluding)
+                panel?.update(text("prepare"))
+                work = Task { [weak self] in await self?.segment(proposed, at: down.position) }
             }
         @unknown default: return false
         }
         return true
     }
 
-    private func segment(_ event: IsiXViewerInput) async {
-        defer { stop() }
+    private func segment(_ proposed: BrushPrompt, at position: IsiXSlicePosition) async {
         do {
             try Task.checkCancellation()
-            guard active, try viewer.currentPosition() == event.position else { return }
-            let image = try viewer.image()
-            let levels = try viewer.windowLevel()
-            guard let gray = image.scalarPixels else { throw SegmentationError.invalidImage }
-            let plane = try PlanarImage(pixels: gray.samples, width: gray.width, height: gray.height,
-                x: event.location.x, y: event.location.y, center: levels.center, window: levels.width)
+            guard let anchor = proposed.include.first?.first else { throw SegmentationError.invalidImage }
+            let series = try source ?? SeriesSource(viewer, at: position)
+            let image = try series.plane(position.slice, anchor: anchor)
             guard let library = bundle.url(forResource: "mlx", withExtension: "metallib") else {
                 throw SegmentationError.unsupportedGPU
             }
             let model = try await checkpoint.prepare()
             try Task.checkCancellation()
-            status.stringValue = text("working")
-            let values = try await engine.segment(plane, library: library, checkpoint: model)
+            panel?.update(text("working"))
+            let result = try await engine.preview(image, prompt: proposed, library: library, checkpoint: model)
             try Task.checkCancellation()
-            guard active, viewer.isOpen, try viewer.currentPosition() == event.position else { return }
-            let current = try viewer.image()
-            guard image.version == current.version, image.geometry == current.geometry,
-                  image.attributes.seriesInstanceUID == current.attributes.seriesInstanceUID,
-                  image.attributes.sopInstanceUID == current.attributes.sopInstanceUID,
-                  gray.samples == current.scalarPixels?.samples else { return }
-            let mask = try IsiXROIMask(width: gray.width, height: gray.height, values: values)
-            _ = try viewer.addROI(IsiXROIDraft(mask: mask, name: text("roi"), slice: image.slice, phase: image.phase))
-        } catch {
-            guard active, !Task.isCancelled else { return }
-            let alert = NSAlert()
-            alert.messageText = "AnySeg"
-            switch error {
-            case SegmentationError.invalidImage: alert.informativeText = text("invalid")
-            case SegmentationError.noObject: alert.informativeText = text("empty")
-            case SegmentationError.invalidModel, is URLError: alert.informativeText = text("download")
-            case SegmentationError.unsupportedGPU: alert.informativeText = text("gpu")
-            default: alert.informativeText = text("failure")
-            }
-            stop()
-            alert.runModal()
+            try series.check()
+            source = series
+            prompt = proposed
+            preview = result
+            work = nil
+            choice = 0
+            showChoice()
+        } catch { failed(error) }
+    }
+
+    private func showChoice(message: String? = nil) {
+        guard let source, let preview else { return }
+        overlay.line = []
+        overlay.masks = [source.position.slice: preview.masks[choice]]
+        let count = preview.masks.count
+        panel?.update(message ?? String(format: text("review"), choice + 1, count), choices: count, ready: true,
+                      canTrack: source.count > 1, canReset: true)
+        viewer.setNeedsDisplay()
+    }
+
+    @objc func nextMask() {
+        guard active, work == nil, let preview, !reviewingVolume else { return }
+        choice = (choice+1) % preview.masks.count
+        showChoice()
+    }
+
+    @objc func propagate() {
+        guard active, work == nil, let source, let preview, let panel,
+              let anchor = prompt.include.first?.first, !reviewingVolume else { return }
+        let index = source.position.slice
+        let n = min(source.count, panel.distance)
+        let range = max(0,index-n)...min(source.count-1,index+n)
+        panel.update(text("working"))
+        work = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await engine.propagate(preview, selection: choice, from: index,
+                    frameCount: source.count, range: range) { [weak self] slice in
+                        guard let self else { throw CancellationError() }
+                        return try await self.load(slice, source: source, anchor: anchor)
+                    }
+                try Task.checkCancellation()
+                try source.check()
+                work = nil
+                reviewingVolume = true
+                overlay.masks = result
+                panel.update(String(format: text("volume"), result.count), ready: true, canReset: true)
+                viewer.setNeedsDisplay()
+            } catch { failed(error) }
         }
+    }
+
+    private func load(_ slice: Int, source: SeriesSource, anchor: BrushPoint) throws -> PlanarImage {
+        guard active else { throw CancellationError() }
+        panel?.update(String(format: text("tracking"), slice+1, source.count))
+        return try source.plane(slice, anchor: anchor)
+    }
+
+    @objc func apply() {
+        guard active, work == nil, let source, preview != nil else { return }
+        do {
+            try source.commit(overlay.masks, name: text("roi"))
+            stop()
+        } catch { failed(error) }
+    }
+
+    private func failed(_ error: Error) {
+        guard active else { return }
+        work = nil
+        if error is CancellationError || Task.isCancelled { stop(); return }
+        if case SegmentationError.noObject = error, preview != nil, !reviewingVolume {
+            showChoice(message: text("unchanged"))
+            return
+        }
+        reset()
+        let message: String
+        switch error {
+        case SegmentationError.invalidImage: message = "invalid"
+        case SegmentationError.noObject: message = "empty"
+        case SegmentationError.invalidModel, is URLError: message = "download"
+        case SegmentationError.unsupportedGPU: message = "gpu"
+        default: message = "failure"
+        }
+        panel?.update(text(message))
     }
 }
 #endif

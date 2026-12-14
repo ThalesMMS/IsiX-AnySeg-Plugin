@@ -3,12 +3,32 @@
 **Research and education only. Do not use for diagnosis or patient care.**
 **Uso exclusivo em pesquisa e educação. Não use para diagnóstico ou atendimento a pacientes.**
 
-AnySeg creates one editable mask ROI from a point on one grayscale slice.
-It runs MedSAM2 locally on Apple silicon with MLX. Adjust the window and level,
-choose **AnySeg** in the planar viewer and click inside the structure.
-Press Escape or Cancel to stop. Review each mask. A single point can select a
-small part of a structure or include other structures. No result is propagated
-to other slices or phases.
+AnySeg runs MedSAM2 locally in Swift with MLX and Metal on Apple silicon.
+The plugin needs no Python runtime.
+
+## Segment a structure
+
+1. Adjust the window and level on a grayscale slice where the target is clear.
+   Choose **AnySeg** and accept the research and education notice.
+2. Click inside the target. For a small structure inside a larger one, paint
+   across its interior, stopping just inside both edges. The stroke estimates
+   the size of the target and supplies a box and foreground points to the model.
+3. Check the preview. Paint more to include an area or hold **Option** and
+   paint to exclude it. Use **Next mask** when several candidates are available.
+   **Reset** clears the preview.
+4. Choose **Apply** for this slice alone. To follow the target, select a limit
+   per direction and choose **Propagate**. The model starts from the selected
+   mask in each direction and stays in the same phase. Scroll to inspect each
+   slice after tracking finishes.
+5. **Apply** inserts the editable mask ROIs together. **Escape** or **Cancel**
+   discards the preview without adding ROIs. Undo of the entire insertion
+   requires batch ROI undo support and undo enabled. The 1.1.0 catalog
+   release requires IsiX 6.1.7 or later.
+
+A stroke guides the model. It does not trace an exact contour. Tracking stops
+independently on either side when the target disappears, overlap falls too low
+or area changes abruptly. It can stop early or follow a different structure.
+Review every result. Changing slice before volume review cancels the session.
 
 The command is available in the ROI tools menu with IsiXPluginKit API 1.
 Hosts that support planar toolbar commands also offer the **AnySeg** button.
@@ -46,8 +66,11 @@ The output is `build/Products/AnySeg.isixplugin`. The default local signature
 is ad hoc. Use `--arch universal` for a store build. The Swift package exposes
 `AnySegEngine` separately from the plugin. A caller supplies a `PlanarImage`
 with row-major scalar values, pixel coordinates, level and window width, the
-Metal library URL and the verified checkpoint URL. The engine returns a
-row-major mask of 0 and 255 at the source resolution. The build keeps FP32
+Metal library URL and the verified checkpoint URL. Use `preview` with a
+`BrushPrompt` to get candidates and `propagate` with a selected candidate
+and an asynchronous slice provider to track a volume. These methods return
+cropped masks in source coordinates. The single-point `segment` method
+returns a full-size row-major mask of 0 and 255. The build keeps FP32
 matrix products local to this plugin.
 
 ## Focused checks
@@ -56,7 +79,9 @@ For the optional inference comparison, use a Python 3.13 environment with NumPy 
 [medsam2-mlx at ed01e5c](https://github.com/MedMLX/medsam2-mlx/tree/ed01e5cd53e74c15e6ed3b5148fe27612ac3e528).
 After building, put a verified copy of the weights in `build/reference/` and run
 the commands below from the repository root. The comparison uses synthetic
-pixels. It checks agreement with the Python model. Anatomical accuracy requires separate evaluation.
+pixels. It checks one point and a 19-slice volume with a foreground stroke
+and an exclusion, including memory rollover on both sides of the seed.
+Anatomical accuracy requires separate evaluation.
 
 ```sh
 cp build/Products/AnySeg.isixplugin/Contents/Resources/mlx.metallib build/reference/
@@ -66,5 +91,8 @@ xcodebuild -scheme IsiXAnySeg -configuration Debug -destination 'platform=macOS,
   'OTHER_CPLUSPLUSFLAGS=$(inherited) -DMLX_METAL_NO_NAX=1' \
   -only-testing:AnySegEngineTests/PlanarTests/testNonSquareOriginAndRejection \
   -only-testing:AnySegEngineTests/PointInferenceTests/testTamperedWeights \
-  -only-testing:AnySegEngineTests/PointInferenceTests/testSyntheticPointMatchesMLX test
+  -only-testing:AnySegEngineTests/PointInferenceTests/testSyntheticPointMatchesMLX \
+  -only-testing:AnySegEngineTests/VolumeTests/testStrokeExtentAndExclusion \
+  -only-testing:AnySegEngineTests/VolumeTests/testStopsOnJump \
+  -only-testing:AnySegEngineTests/VolumeTests/testBidirectionalReference test
 ```

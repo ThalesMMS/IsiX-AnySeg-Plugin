@@ -18,7 +18,6 @@ import AnySegEngine
 public final class AnySegPlugin: IsiXPlugin {
     private var bundle = Bundle.main
     #if arch(arm64)
-    private let engine = AnySegEngine()
     private let checkpoint = Checkpoint()
     private var session: PointSession?
     private var consent = false
@@ -48,7 +47,8 @@ public final class AnySegPlugin: IsiXPlugin {
                 consent = true
             }
             guard viewer.isOpen, try context.frontmostViewer()?.id == viewer.id else { return }
-            let next = PointSession(viewer: viewer, bundle: bundle, engine: engine, checkpoint: checkpoint)
+            let next = PointSession(viewer: viewer, bundle: bundle, checkpoint: checkpoint)
+            next.onStop = { [weak self] in self?.session = nil }
             try next.arm(context, window: invocation.parentWindow)
             session = next
             #else

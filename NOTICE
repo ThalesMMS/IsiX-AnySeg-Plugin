@@ -1,11 +1,12 @@
 AnySeg • Copyright 2026 Thales Matheus M Santos (ThalesMMS)
 LGPL-3.0-only. Build adapted from the IsiX TotalSegmentator plugin by the same author.
 
-The Swift implementation of the single-image point path is adapted from
+The Swift implementation of point, box and video inference is adapted from
 MedMLX/medsam2-mlx, revision ed01e5cd53e74c15e6ed3b5148fe27612ac3e528,
 https://github.com/MedMLX/medsam2-mlx, Apache-2.0. It implements the
-image encoder, point encoding and mask decoder in channels-last Swift,
-with no Python runtime, training or video memory.
+image encoder, point and box encoding, mask decoder, memory encoder,
+memory attention and object pointers in Swift. It adapts the video
+predictor to streaming slices in two independent directions.
 MedSAM2, copyright the MedSAM2 authors (bowang-lab), revision
 332f30d420f1d1b08e2a79b3ae6a602458808383, https://github.com/bowang-lab/MedSAM2
 SAM 2, copyright Meta Platforms, Inc. and affiliates, https://github.com/facebookresearch/sam2
