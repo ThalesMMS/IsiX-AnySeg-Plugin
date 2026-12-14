@@ -1,0 +1,8 @@
+/build/
+/.build/
+/.swiftpm/
+*.safetensors
+*.pt
+*.dSYM/
+.DS_Store
+__pycache__/

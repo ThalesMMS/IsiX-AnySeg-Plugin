@@ -1,0 +1,70 @@
+# AnySeg for IsiX
+
+**Research and education only. Do not use for diagnosis or patient care.**
+**Uso exclusivo em pesquisa e educação. Não use para diagnóstico ou atendimento a pacientes.**
+
+AnySeg creates one editable mask ROI from a point on one grayscale slice.
+It runs MedSAM2 locally on Apple silicon with MLX. Adjust the window and level,
+choose **AnySeg** in the planar viewer and click inside the structure.
+Press Escape or Cancel to stop. Review each mask. A single point can select a
+small part of a structure or include other structures. No result is propagated
+to other slices or phases.
+
+The command is available in the ROI tools menu with IsiXPluginKit API 1.
+Hosts that support planar toolbar commands also offer the **AnySeg** button.
+On a customized toolbar, use Customize Toolbar to add it. Use the Plugin Manager
+in the GitHub edition. The App Store build can include the same plugin at build time.
+Inference requires native Apple silicon and macOS 15 or newer. The universal
+store bundle displays a compatibility notice on Intel or under Rosetta.
+
+## Model and privacy
+
+The plugin asks for confirmation once per session. After confirmation the first
+point downloads [MedSAM2_latest.safetensors](https://huggingface.co/MedMLX/medsam2-mlx/tree/e41ebc8914094fee09f147acc8f86b37d4661497)
+from Hugging Face. Only the model request goes out. The plugin sends no images,
+patient metadata, coordinates or masks. The cache is in the host's Application
+Support directory under `IsiX/AnySeg`. Delete this directory to remove the model.
+The file must be 155906305 bytes and have SHA-256
+`6064a53ce41cbb6ede8affb1e1071d9bc961992fa5031fa2d85a649f5fae10d7`.
+
+The [original model terms](https://huggingface.co/wanglab/MedSAM2) apply
+separately to the weights, which are excluded from source and release archives.
+See [NOTICE](NOTICE) for attribution and [LICENSE](LICENSE) for the plugin's
+LGPL-3.0-only terms.
+
+## Build
+
+Use Xcode with Swift 6.3 or later, the Metal toolchain, Python 3 and the
+[IsiXPluginKit SDK](https://github.com/ThalesMMS/IsiX-DICOM-Viewer-macOS/releases/tag/v6.1.6).
+Pass the directory containing `IsiXPluginKit.framework`.
+
+```sh
+python3 script/build.py --sdk /path/to/IsiXPluginKit-SDK-6.1.6 --arch arm64
+```
+
+The output is `build/Products/AnySeg.isixplugin`. The default local signature
+is ad hoc. Use `--arch universal` for a store build. The Swift package exposes
+`AnySegEngine` separately from the plugin. A caller supplies a `PlanarImage`
+with row-major scalar values, pixel coordinates, level and window width, the
+Metal library URL and the verified checkpoint URL. The engine returns a
+row-major mask of 0 and 255 at the source resolution. The build keeps FP32
+matrix products local to this plugin.
+
+## Focused checks
+
+For the optional inference comparison, use a Python 3.13 environment with NumPy and
+[medsam2-mlx at ed01e5c](https://github.com/MedMLX/medsam2-mlx/tree/ed01e5cd53e74c15e6ed3b5148fe27612ac3e528).
+After building, put a verified copy of the weights in `build/reference/` and run
+the commands below from the repository root. The comparison uses synthetic
+pixels. It checks agreement with the Python model. Anatomical accuracy requires separate evaluation.
+
+```sh
+cp build/Products/AnySeg.isixplugin/Contents/Resources/mlx.metallib build/reference/
+python3 script/reference.py build/reference/MedSAM2_latest.safetensors build/reference/reference.mask
+xcodebuild -scheme IsiXAnySeg -configuration Debug -destination 'platform=macOS,arch=arm64' \
+  -derivedDataPath build/engine/DerivedData 'EXCLUDED_SOURCE_FILE_NAMES=*_nax.cpp' \
+  'OTHER_CPLUSPLUSFLAGS=$(inherited) -DMLX_METAL_NO_NAX=1' \
+  -only-testing:AnySegEngineTests/PlanarTests/testNonSquareOriginAndRejection \
+  -only-testing:AnySegEngineTests/PointInferenceTests/testTamperedWeights \
+  -only-testing:AnySegEngineTests/PointInferenceTests/testSyntheticPointMatchesMLX test
+```

@@ -1,0 +1,19 @@
+AnySeg • Copyright 2026 Thales Matheus M Santos (ThalesMMS)
+LGPL-3.0-only. Build adapted from the IsiX TotalSegmentator plugin by the same author.
+
+The Swift implementation of the single-image point path is adapted from
+MedMLX/medsam2-mlx, revision ed01e5cd53e74c15e6ed3b5148fe27612ac3e528,
+https://github.com/MedMLX/medsam2-mlx, Apache-2.0. It implements the
+image encoder, point encoding and mask decoder in channels-last Swift,
+with no Python runtime, training or video memory.
+MedSAM2, copyright the MedSAM2 authors (bowang-lab), revision
+332f30d420f1d1b08e2a79b3ae6a602458808383, https://github.com/bowang-lab/MedSAM2
+SAM 2, copyright Meta Platforms, Inc. and affiliates, https://github.com/facebookresearch/sam2
+These components are under Apache-2.0, reproduced in Apache-2.0.txt.
+MLX Swift, MLX and Swift Numerics retain the licenses included in the plugin.
+
+No weights are included. MedSAM2_latest, wanglab/MedSAM2, converted by MedMLX,
+is restricted by its publisher to research and education. No clinical use.
+https://huggingface.co/wanglab/MedSAM2
+https://huggingface.co/MedMLX/medsam2-mlx
+https://creativecommons.org/licenses/by-sa/4.0/

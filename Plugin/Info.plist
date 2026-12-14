@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleExecutable</key>
+	<string>IsiXAnySeg</string>
+	<key>CFBundleGetInfoString</key>
+	<string>AnySeg • MedSAM2 for research and education only. Not for clinical use.</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.thalesmms.isix.anyseg</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>AnySeg</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>IsiXPlanarToolbarCommand</key>
+	<string>segment</string>
+	<key>IsiXPlanarToolbarSymbol</key>
+	<string>scope</string>
+	<key>IsiXPluginAPIVersion</key>
+	<integer>1</integer>
+	<key>IsiXPluginCapabilities</key>
+	<array>
+		<string>viewer.read</string>
+		<string>roi</string>
+	</array>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 Thales Matheus Mendonça Santos. LGPL-3.0-only.</string>
+	<key>NSPrincipalClass</key>
+	<string>IsiXAnySeg.AnySegPlugin</string>
+</dict>
+</plist>
