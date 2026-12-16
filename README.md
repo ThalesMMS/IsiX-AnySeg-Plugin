@@ -49,8 +49,9 @@ The file must be 155906305 bytes and have SHA-256
 
 The [original model terms](https://huggingface.co/wanglab/MedSAM2) apply
 separately to the weights, which are excluded from source and release archives.
-See [NOTICE](NOTICE) for attribution and [LICENSE](LICENSE) for the plugin's
-LGPL-3.0-only terms.
+MedMLX converted WangLab’s original weights to MLX safetensors without retraining.
+The plugin includes the [full weights notice](MedSAM2-Weights-NOTICE.txt)
+alongside the [code credits](NOTICE) and the plugin’s [LGPL-3.0-only license](LICENSE).
 
 ## Build
 

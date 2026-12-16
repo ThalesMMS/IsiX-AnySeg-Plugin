@@ -1,4 +1,4 @@
-"conditions" = "Research and education only. Do not use AnySeg for diagnosis or patient care. The model can miss the target or include other structures. Review every contour.\n\nThe first click downloads MedSAM2 (156 MB) from Hugging Face. Images stay on this Mac. Accept only for research or education under the model publisher’s terms.\n\nhttps://huggingface.co/wanglab/MedSAM2";
+"conditions" = "Research and education only. Do not use AnySeg for diagnosis or patient care. The model can miss the target or include other structures. Review every contour.\n\nMedMLX converted WangLab’s original MedSAM2 weights for MLX without retraining the model. The first click downloads these weights (156 MB) from Hugging Face. Images stay on this Mac.\n\nAccept only for research or education under the model publisher’s terms.\nhttps://huggingface.co/wanglab/MedSAM2";
 "agree" = "I agree";
 "cancel" = "Cancel";
 "intel" = "AnySeg requires Apple silicon running natively. Research and education only.";

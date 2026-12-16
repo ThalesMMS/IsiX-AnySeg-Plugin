@@ -15,6 +15,7 @@ MLX Swift, MLX and Swift Numerics retain the licenses included in the plugin.
 
 No weights are included. MedSAM2_latest, wanglab/MedSAM2, converted by MedMLX,
 is restricted by its publisher to research and education. No clinical use.
+See MedSAM2-Weights-NOTICE.txt for the full notice supplied by MedMLX.
 https://huggingface.co/wanglab/MedSAM2
-https://huggingface.co/MedMLX/medsam2-mlx
+https://huggingface.co/MedMLX/medsam2-mlx/blob/e41ebc8914094fee09f147acc8f86b37d4661497/NOTICE
 https://creativecommons.org/licenses/by-sa/4.0/

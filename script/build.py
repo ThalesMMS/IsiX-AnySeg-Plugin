@@ -138,6 +138,7 @@ def license_texts(build, resources):
         'IsiX AnySeg/COPYING.LESSER.txt': ROOT / 'COPYING.LESSER',
         'IsiX AnySeg/COPYING.txt': ROOT / 'COPYING',
         'MedSAM2/Apache-2.0.txt': ROOT / 'Apache-2.0.txt',
+        'MedSAM2-Weights-NOTICE.txt': ROOT / 'MedSAM2-Weights-NOTICE.txt',
         'mlx-swift/LICENSE.txt': checkouts / 'mlx-swift' / 'LICENSE',
         'MLX/LICENSE.txt': checkouts / 'mlx-swift' / 'Source' / 'Cmlx' / 'mlx' / 'LICENSE',
         'swift-numerics/LICENSE.txt': checkouts / 'swift-numerics' / 'LICENSE.txt',

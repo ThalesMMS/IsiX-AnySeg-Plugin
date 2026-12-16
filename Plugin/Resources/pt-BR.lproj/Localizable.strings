@@ -1,4 +1,4 @@
-"conditions" = "Uso exclusivo em pesquisa e educação. Não use o AnySeg para diagnóstico ou atendimento a pacientes. O modelo pode omitir o alvo ou incluir outras estruturas. Revise cada contorno.\n\nO primeiro clique baixa o MedSAM2 (156 MB) do Hugging Face. As imagens ficam neste Mac. Aceite somente para pesquisa ou educação, conforme os termos dos autores do modelo.\n\nhttps://huggingface.co/wanglab/MedSAM2";
+"conditions" = "Uso exclusivo em pesquisa e educação. Não use o AnySeg para diagnóstico ou atendimento a pacientes. O modelo pode omitir o alvo ou incluir outras estruturas. Revise cada contorno.\n\nO MedMLX converteu os pesos originais do MedSAM2 (WangLab) para uso com MLX, sem novo treinamento. O primeiro clique baixa esses pesos (156 MB) do Hugging Face. As imagens ficam neste Mac.\n\nAceite somente para pesquisa ou educação, conforme os termos dos autores do modelo.\nhttps://huggingface.co/wanglab/MedSAM2";
 "agree" = "Concordo";
 "cancel" = "Cancelar";
 "intel" = "O AnySeg exige execução nativa em Apple Silicon. Uso exclusivo em pesquisa e educação.";
