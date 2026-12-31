@@ -25,7 +25,7 @@ The plugin needs no Python runtime.
    unusable geometry gives no volume.
 5. **Apply** inserts the editable mask ROIs together. **Escape** or **Cancel**
    discards the preview without adding ROIs. Undo of the entire insertion
-   requires batch ROI undo support and undo enabled. The 1.1.0 catalog
+   requires batch ROI undo support and undo enabled. The 1.1.1 catalog
    release requires IsiX 6.1.7 or later. Viewers with support for AnySeg
    structure labels recalculate the volume after edits. Earlier viewers
    show each slice's area after insertion.
@@ -61,11 +61,11 @@ alongside the [code credits](NOTICE) and the plugin’s [LGPL-3.0-only license](
 ## Build
 
 Use Xcode with Swift 6.3 or later, the Metal toolchain, Python 3 and the
-[IsiXPluginKit SDK](https://github.com/ThalesMMS/IsiX-DICOM-Viewer-macOS/releases/tag/v6.1.6).
+[IsiXPluginKit SDK](https://github.com/ThalesMMS/IsiX-DICOM-Viewer-macOS/releases/tag/v6.1.7).
 Pass the directory containing `IsiXPluginKit.framework`.
 
 ```sh
-python3 script/build.py --sdk /path/to/IsiXPluginKit-SDK-6.1.6 --arch arm64
+python3 script/build.py --sdk /path/to/IsiXPluginKit-SDK-6.1.7 --arch arm64
 ```
 
 The output is `build/Products/AnySeg.isixplugin`. The default local signature
