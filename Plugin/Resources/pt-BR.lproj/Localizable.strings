@@ -20,6 +20,8 @@
 "range" = "Máximo de cortes para cada lado a partir do corte inicial";
 "positive" = "Marque primeiro o alvo com um clique ou uma pincelada.";
 "review" = "Máscara %d de %d · Pinte para incluir, ⌥ para excluir. Confira antes de propagar.";
-"volume" = "Prévia em %d corte(s) · Role a série para revisar antes de aplicar.";
+"volume" = "Volume %@ · %d cortes · Role a série para revisar antes de aplicar.";
+"volumeUnavailable" = "Volume indisponível · %d cortes · Confira as posições e o espaçamento dos pixels.";
+"singleSlice" = "Só um corte segmentado · O volume exige pelo menos dois cortes.";
 "tracking" = "Propagando · Corte %d de %d · Esc cancela.";
 "unchanged" = "O ajuste não encontrou uma máscara compatível. Prévia anterior mantida.";

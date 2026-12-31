@@ -19,11 +19,16 @@ The plugin needs no Python runtime.
 4. Choose **Apply** for this slice alone. To follow the target, select a limit
    per direction and choose **Propagate**. The model starts from the selected
    mask in each direction and stays in the same phase. Scroll to inspect each
-   slice after tracking finishes.
+   slice after tracking finishes. The preview shows the volume in cm³ between
+   the first and last segmented slices. It integrates the painted pixel areas
+   using the actual distance between adjacent planes. A single slice or
+   unusable geometry gives no volume.
 5. **Apply** inserts the editable mask ROIs together. **Escape** or **Cancel**
    discards the preview without adding ROIs. Undo of the entire insertion
    requires batch ROI undo support and undo enabled. The 1.1.0 catalog
-   release requires IsiX 6.1.7 or later.
+   release requires IsiX 6.1.7 or later. Viewers with support for AnySeg
+   structure labels recalculate the volume after edits. Earlier viewers
+   show each slice's area after insertion.
 
 A stroke guides the model. It does not trace an exact contour. Tracking stops
 independently on either side when the target disappears, overlap falls too low
@@ -75,6 +80,16 @@ returns a full-size row-major mask of 0 and 255. The build keeps FP32
 matrix products local to this plugin.
 
 ## Focused checks
+
+To verify the volume calculation on Apple silicon without a model or images,
+set `SDK` to the absolute path of the folder containing `IsiXPluginKit.framework`.
+
+```sh
+mkdir -p build
+xcrun swiftc -parse-as-library -swift-version 6 -F "$SDK" -Xlinker -rpath -Xlinker "$SDK" \
+  Plugin/Sources/MaskVolume.swift Plugin/Tests/MaskVolumeTests.swift -o build/check-volume
+build/check-volume
+```
 
 For the optional inference comparison, use a Python 3.13 environment with NumPy and
 [medsam2-mlx at ed01e5c](https://github.com/MedMLX/medsam2-mlx/tree/ed01e5cd53e74c15e6ed3b5148fe27612ac3e528).

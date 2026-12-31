@@ -20,6 +20,8 @@
 "range" = "Maximum slices in each direction from the starting slice";
 "positive" = "Click or brush the target first.";
 "review" = "Mask %d of %d · Brush to include, Option to exclude. Check before propagating.";
-"volume" = "Preview on %d slice(s) · Scroll through the series to review before applying.";
+"volume" = "Volume %@ · %d slices · Scroll to review before applying.";
+"volumeUnavailable" = "Volume unavailable · %d slices · Check slice positions and pixel spacing.";
+"singleSlice" = "Only one slice segmented · Volume requires at least two slices.";
 "tracking" = "Propagating · Slice %d of %d · Esc cancels.";
 "unchanged" = "No mask matched that change. The previous preview is still selected.";

@@ -88,6 +88,10 @@ import IsiXPluginKit
                                x: anchor.x, y: anchor.y, center: levels.center, window: levels.width)
     }
 
+    func volume(of masks: [Int: MaskPlane]) -> Double? {
+        MaskVolume.cubicCentimetres(pixelCounts: masks.mapValues(\.area)) { stamps[$0]?.geometry }
+    }
+
     func commit(_ masks: [Int: MaskPlane], name: String) throws {
         try check(allowScroll: true)
         guard masks[position.slice] != nil else { throw SegmentationError.noObject }

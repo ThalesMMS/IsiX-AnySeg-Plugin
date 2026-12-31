@@ -189,7 +189,15 @@ import AnySegEngine
                 work = nil
                 reviewingVolume = true
                 overlay.masks = result
-                panel.update(String(format: text("volume"), result.count), ready: true, canReset: true)
+                let message: String
+                if result.count == 1 {
+                    message = text("singleSlice")
+                } else if let volume = source.volume(of: result) {
+                    message = String(format: text("volume"), MaskVolume.text(volume), result.count)
+                } else {
+                    message = String(format: text("volumeUnavailable"), result.count)
+                }
+                panel.update(message, ready: true, canReset: true)
                 viewer.setNeedsDisplay()
             } catch { failed(error) }
         }
