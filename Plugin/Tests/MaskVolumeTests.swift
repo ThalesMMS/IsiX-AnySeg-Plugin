@@ -9,17 +9,14 @@
 //  A PARTICULAR PURPOSE. See the GNU Lesser General Public License for details.
 
 import Foundation
-import IsiXPluginKit
 
 @main struct MaskVolumeTests {
     static func main() {
         // Reverse coronal stack with in-plane drift. Neither Z, slice
         // thickness nor the reported interval gives the plane separation.
-        func plane(_ y: Double, spacing: Double = 0.5) -> IsiXImageGeometry {
-            IsiXImageGeometry(columns: 40, rows: 30, columnSpacing: spacing, rowSpacing: 2,
-                imagePosition: IsiXVector3(x: 2 * y, y: y, z: 10),
-                rowDirection: IsiXVector3(x: 1, y: 0, z: 0), columnDirection: IsiXVector3(x: 0, y: 0, z: 1),
-                sliceThickness: 5, sliceInterval: 99, sliceLocation: 0)
+        func plane(_ y: Double, spacing: Double = 0.5) -> MaskVolume.Plane {
+            MaskVolume.Plane(columnSpacing: spacing, rowSpacing: 2,
+                             position: .init(2 * y, y, 10), normal: .init(0, -1, 0))
         }
         let masks = [7: 200, 6: 200, 8: 200]
         func measure(_ positions: [Double], counts: [Int: Int] = [6: 200, 7: 200, 8: 200]) -> Double? {

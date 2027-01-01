@@ -10,21 +10,19 @@
 
 #if arch(arm64)
 import AppKit
-import IsiXPluginKit
 import AnySegEngine
 
 /// A gesture and its preview belong to one viewer, series and phase. No ROI
 /// is added until the user applies the preview.
 @MainActor final class PointSession: NSObject {
-    private let viewer: IsiXViewer
+    private let viewer: SessionViewer
     private let bundle: Bundle
     private let engine = AnySegEngine()
     private let checkpoint: Checkpoint
-    private let overlay = BrushOverlay()
+    let overlay = BrushOverlay()
     private var panel: ReviewPanel?
-    private var observations = [IsiXObservation]()
     private var work: Task<Void, Never>?
-    private var press: IsiXViewerInput?
+    private var press: ViewerInput?
     private var source: SeriesSource?
     private var prompt = BrushPrompt()
     private var preview: AnySegEngine.Preview?
@@ -33,7 +31,7 @@ import AnySegEngine
     private(set) var active = false
     var onStop: (() -> Void)?
 
-    init(viewer: IsiXViewer, bundle: Bundle, checkpoint: Checkpoint) {
+    init(viewer: SessionViewer, bundle: Bundle, checkpoint: Checkpoint) {
         self.viewer = viewer
         self.bundle = bundle
         self.checkpoint = checkpoint
@@ -41,22 +39,20 @@ import AnySegEngine
 
     func text(_ key: String) -> String { bundle.localizedString(forKey: key, value: nil, table: nil) }
 
-    func arm(_ context: IsiXPluginContext, window: NSWindow?) throws {
-        observations.append(try context.observe([.viewerOpened, .viewerWillClose, .sliceChanged]) { [weak self] event in
-            guard let self else { return }
-            switch event {
-            case .viewerOpened(let id), .viewerWillClose(let id):
-                if id == viewer.id { stop() }
-            case .sliceChanged(let id, let position):
-                guard id == viewer.id, let origin = overlay.origin else { return }
-                if position.phase != origin.phase || (!reviewingVolume && position != origin) { stop() }
-            default: break
-            }
-        })
-        observations.append(try context.interceptInput { [weak self] in self?.handle($0) ?? false })
-        observations.append(try viewer.addOverlay { [weak self] in self?.overlay.draw($0) })
+    func moved(to position: SlicePosition) {
+        guard let origin = overlay.origin else { return }
+        if position.phase != origin.phase || (!reviewingVolume && position != origin) { stop() }
+    }
+
+    func arm() throws {
+        do {
+            try viewer.attach(to: self)
+        } catch {
+            viewer.detach()
+            throw error
+        }
         active = true
-        panel = ReviewPanel(session: self, window: window)
+        panel = ReviewPanel(session: self, window: viewer.window)
         reset()
     }
 
@@ -65,9 +61,7 @@ import AnySegEngine
         active = false
         work?.cancel()
         work = nil
-        observations.forEach { $0.invalidate() }
-        observations.removeAll()
-        if viewer.isOpen { viewer.setNeedsDisplay() }
+        viewer.detach()
         panel?.close()
         panel = nil
         onStop?()
@@ -88,8 +82,8 @@ import AnySegEngine
         viewer.setNeedsDisplay()
     }
 
-    private func handle(_ event: IsiXViewerInput) -> Bool {
-        guard active, event.viewerID == viewer.id else { return false }
+    func handle(_ event: ViewerInput) -> Bool {
+        guard active else { return false }
         let point = BrushPoint(event.location.x, event.location.y)
         switch event.kind {
         case .keyDown:
@@ -129,7 +123,7 @@ import AnySegEngine
         return true
     }
 
-    private func segment(_ proposed: BrushPrompt, at position: IsiXSlicePosition) async {
+    private func segment(_ proposed: BrushPrompt, at position: SlicePosition) async {
         do {
             try Task.checkCancellation()
             guard let anchor = proposed.include.first?.first else { throw SegmentationError.invalidImage }
@@ -212,7 +206,7 @@ import AnySegEngine
     @objc func apply() {
         guard active, work == nil, let source, preview != nil else { return }
         do {
-            try source.commit(overlay.masks, name: text("roi"))
+            try source.commit(overlay.masks, name: text("roi"), allowScroll: reviewingVolume)
             stop()
         } catch { failed(error) }
     }

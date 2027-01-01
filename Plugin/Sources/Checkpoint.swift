@@ -19,7 +19,11 @@ actor Checkpoint {
         let manager = FileManager.default
         let base = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                    appropriateFor: nil, create: true)
+        #if OSIRIX
+        let folder = base.appendingPathComponent("OsiriX/AnySeg", isDirectory: true)
+        #else
         let folder = base.appendingPathComponent("IsiX/AnySeg", isDirectory: true)
+        #endif
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent(AnySegEngine.fileName)
         if let data = try? Data(contentsOf: file), (try? AnySegEngine.verify(data)) != nil {

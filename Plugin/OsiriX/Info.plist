@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>OsiriXAnySeg</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.thalesmms.osirix.anyseg</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.1.2</string>
+	<key>CFBundleVersion</key>
+	<string>4</string>
+	<key>NSPrincipalClass</key>
+	<string>AnySegOsiriXFilter</string>
+	<key>pluginType</key>
+	<string>roiTool</string>
+	<key>MenuTitles</key>
+	<array>
+		<string>AnySeg</string>
+	</array>
+	<key>allowToolbarIcon</key>
+	<true/>
+	<key>ToolbarNames</key>
+	<array>
+		<string>AnySeg</string>
+	</array>
+	<key>ToolbarIcon</key>
+	<string>AnySegToolbar.png</string>
+	<key>ToolbarToolTips</key>
+	<dict>
+		<key>AnySeg</key>
+		<string>AnySeg • MedSAM2</string>
+	</dict>
+	<key>minimumOsiriXVersion</key>
+	<string>14.3.1</string>
+</dict>
+</plist>

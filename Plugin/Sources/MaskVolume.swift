@@ -10,24 +10,31 @@
 
 #if arch(arm64)
 import Foundation
-import IsiXPluginKit
+import simd
 
 enum MaskVolume {
+    struct Plane {
+        let columnSpacing, rowSpacing: Double
+        let position, normal: SIMD3<Double>
+    }
+
     /// Match the viewer's trapezoidal volume between occupied planes. Tracking
     /// returns consecutive slices in either direction from the selected mask.
-    static func cubicCentimetres(pixelCounts: [Int: Int], geometry: (Int) -> IsiXImageGeometry?) -> Double? {
+    static func cubicCentimetres(pixelCounts: [Int: Int], geometry: (Int) -> Plane?) -> Double? {
         let slices = pixelCounts.sorted { $0.key < $1.key }
         guard slices.count > 1, let start = slices.first?.key, start >= 0, let first = geometry(start) else { return nil }
         let normal = first.normal
-        guard normal.length.isFinite, normal.length > 0 else { return nil }
+        let length = simd_length(normal)
+        guard length.isFinite, length > 0 else { return nil }
+        let unitNormal = normal / length
         var previous: (position: Double, area: Double)?
         var direction: FloatingPointSign?
         var volume = 0.0
         for (offset, slice) in slices.enumerated() {
             guard slice.key - start == offset, slice.value > 0, let image = geometry(slice.key),
                   image.columnSpacing > 0, image.rowSpacing > 0,
-                  (image.normal - normal).length < 0.001 else { return nil }
-            let position = first.distanceFromPlane(image.imagePosition)
+                  simd_length(image.normal - normal) < 0.001 else { return nil }
+            let position = simd_dot(image.position - first.position, unitNormal)
             let area = Double(slice.value) * image.columnSpacing * image.rowSpacing
             guard position.isFinite, area.isFinite else { return nil }
             if let previous {

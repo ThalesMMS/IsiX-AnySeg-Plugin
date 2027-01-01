@@ -11,7 +11,6 @@
 #if arch(arm64)
 import AnySegEngine
 import AppKit
-import IsiXPluginKit
 
 /// Overlay geometry is in source pixels. The host takes care of zoom,
 /// rotation, flips and panning. Retain just the last visible slice's path.
@@ -19,15 +18,14 @@ import IsiXPluginKit
     var masks = [Int: MaskPlane]() { didSet { cached = nil } }
     var line = [BrushPoint]()
     var excluding = false
-    var origin: IsiXSlicePosition?
+    var origin: SlicePosition?
     private var cached: (slice: Int, path: CGPath)?
 
-    func draw(_ overlay: IsiXOverlayContext) {
-        guard let origin, origin.phase == overlay.position.phase else { return }
-        let cg = overlay.cgContext
+    func draw(in cg: CGContext, position: SlicePosition, pointSize: CGFloat) {
+        guard let origin, origin.phase == position.phase else { return }
         cg.saveGState()
         defer { cg.restoreGState() }
-        let slice = overlay.position.slice
+        let slice = position.slice
         if let plane = masks[slice] {
             if cached?.slice != slice { cached = (slice, Self.path(plane)) }
             if let path = cached?.path {
@@ -38,10 +36,10 @@ import IsiXPluginKit
                 cg.setShouldAntialias(true)
             }
         }
-        guard overlay.position == origin, let start = line.first else { return }
+        guard position == origin, let start = line.first else { return }
         let color = excluding ? NSColor.systemRed : NSColor.systemGreen
         cg.setStrokeColor(color.withAlphaComponent(0.88).cgColor)
-        cg.setLineWidth(5 * overlay.pointSize)
+        cg.setLineWidth(5 * pointSize)
         cg.setLineCap(.round)
         cg.setLineJoin(.round)
         cg.move(to: CGPoint(x: start.x, y: start.y))

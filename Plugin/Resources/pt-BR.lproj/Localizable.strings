@@ -25,3 +25,4 @@
 "singleSlice" = "Só um corte segmentado · O volume exige pelo menos dois cortes.";
 "tracking" = "Propagando · Corte %d de %d · Esc cancela.";
 "unchanged" = "O ajuste não encontrou uma máscara compatível. Prévia anterior mantida.";
+"viewer" = "Abra uma série em tons de cinza no visualizador 2D e selecione uma imagem.";

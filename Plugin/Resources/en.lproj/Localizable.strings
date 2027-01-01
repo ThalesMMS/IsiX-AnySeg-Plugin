@@ -25,3 +25,4 @@
 "singleSlice" = "Only one slice segmented · Volume requires at least two slices.";
 "tracking" = "Propagating · Slice %d of %d · Esc cancels.";
 "unchanged" = "No mask matched that change. The previous preview is still selected.";
+"viewer" = "Open a grayscale series in the 2D viewer and select an image.";

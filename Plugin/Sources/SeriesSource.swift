@@ -8,7 +8,7 @@
 //  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
 //  A PARTICULAR PURPOSE. See the GNU Lesser General Public License for details.
 
-#if arch(arm64)
+#if arch(arm64) && !OSIRIX
 import AnySegEngine
 import CryptoKit
 import Foundation
@@ -40,7 +40,8 @@ import IsiXPluginKit
     private let geometry: IsiXImageGeometry
     private var stamps = [Int: Stamp]()
 
-    init(_ viewer: IsiXViewer, at position: IsiXSlicePosition) throws {
+    init(_ host: SessionViewer, at position: SlicePosition) throws {
+        let viewer = host.viewer
         self.viewer = viewer
         self.position = position
         levels = try viewer.windowLevel()
@@ -89,11 +90,16 @@ import IsiXPluginKit
     }
 
     func volume(of masks: [Int: MaskPlane]) -> Double? {
-        MaskVolume.cubicCentimetres(pixelCounts: masks.mapValues(\.area)) { stamps[$0]?.geometry }
+        MaskVolume.cubicCentimetres(pixelCounts: masks.mapValues(\.area)) { index in
+            guard let g = stamps[index]?.geometry else { return nil }
+            let p = g.imagePosition, n = g.normal
+            return MaskVolume.Plane(columnSpacing: g.columnSpacing, rowSpacing: g.rowSpacing,
+                                    position: .init(p.x, p.y, p.z), normal: .init(n.x, n.y, n.z))
+        }
     }
 
-    func commit(_ masks: [Int: MaskPlane], name: String) throws {
-        try check(allowScroll: true)
+    func commit(_ masks: [Int: MaskPlane], name: String, allowScroll: Bool) throws {
+        try check(allowScroll: allowScroll)
         guard masks[position.slice] != nil else { throw SegmentationError.noObject }
         let group = masks.count > 1 ? IsiXROIGroup() : nil
         // Check every affected slice immediately before the single, synchronous
